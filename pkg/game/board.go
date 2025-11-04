@@ -2,6 +2,8 @@
 // ABOUTME: Handles board state, move application, and game rules
 package game
 
+import "fmt"
+
 // Board represents the complete game state
 type Board struct {
 	LocalBoards   [9]LocalBoard
@@ -130,6 +132,102 @@ func checkLocalWin(board *LocalBoard) Player {
 func isLocalBoardFull(board *LocalBoard) bool {
 	for _, cell := range board.Cells {
 		if cell == Empty {
+			return false
+		}
+	}
+	return true
+}
+
+// MakeMove applies a move to the board and updates game state
+func (b *Board) MakeMove(move Move) error {
+	// Validate move
+	if !b.IsValidMove(move) {
+		return fmt.Errorf("invalid move: board=%d, cell=%d", move.LocalBoard, move.Cell)
+	}
+
+	// Apply move
+	b.LocalBoards[move.LocalBoard].Cells[move.Cell] = b.CurrentPlayer
+
+	// Check if this move won the local board
+	winner := checkLocalWin(&b.LocalBoards[move.LocalBoard])
+	if winner != Empty {
+		b.LocalBoards[move.LocalBoard].Winner = winner
+		b.GlobalBoard.Winners[move.LocalBoard] = winner
+	}
+
+	// Check if board is full
+	if isLocalBoardFull(&b.LocalBoards[move.LocalBoard]) {
+		b.LocalBoards[move.LocalBoard].IsFull = true
+	}
+
+	// Check for global win
+	globalWinner := b.checkGlobalWin()
+	if globalWinner == PlayerX {
+		b.GameState = XWon
+	} else if globalWinner == PlayerO {
+		b.GameState = OWon
+	} else if b.isGlobalDraw() {
+		b.GameState = Draw
+	}
+
+	// Set next active board
+	nextBoard := move.Cell
+	if b.LocalBoards[nextBoard].Winner != Empty || b.LocalBoards[nextBoard].IsFull {
+		// Next board is won or full, player can choose any board
+		b.ActiveBoard = -1
+	} else {
+		b.ActiveBoard = nextBoard
+	}
+
+	// Switch player
+	b.CurrentPlayer = b.CurrentPlayer.Opponent()
+
+	return nil
+}
+
+// checkGlobalWin checks if the global board has been won
+func (b *Board) checkGlobalWin() Player {
+	winners := b.GlobalBoard.Winners
+
+	// Check rows
+	for row := 0; row < 3; row++ {
+		if winners[row*3] != Empty &&
+			winners[row*3] == winners[row*3+1] &&
+			winners[row*3] == winners[row*3+2] {
+			return winners[row*3]
+		}
+	}
+
+	// Check columns
+	for col := 0; col < 3; col++ {
+		if winners[col] != Empty &&
+			winners[col] == winners[col+3] &&
+			winners[col] == winners[col+6] {
+			return winners[col]
+		}
+	}
+
+	// Check diagonals
+	if winners[0] != Empty &&
+		winners[0] == winners[4] &&
+		winners[0] == winners[8] {
+		return winners[0]
+	}
+
+	if winners[2] != Empty &&
+		winners[2] == winners[4] &&
+		winners[2] == winners[6] {
+		return winners[2]
+	}
+
+	return Empty
+}
+
+// isGlobalDraw checks if the game is a draw (all boards decided, no winner)
+func (b *Board) isGlobalDraw() bool {
+	for i := 0; i < 9; i++ {
+		// If any board is still playable, not a draw yet
+		if b.LocalBoards[i].Winner == Empty && !b.LocalBoards[i].IsFull {
 			return false
 		}
 	}

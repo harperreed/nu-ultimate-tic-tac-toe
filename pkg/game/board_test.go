@@ -195,3 +195,107 @@ func TestCheckLocalWin(t *testing.T) {
 		})
 	}
 }
+
+func TestMakeMove(t *testing.T) {
+	t.Run("basic move application", func(t *testing.T) {
+		board := NewBoard()
+		move := Move{LocalBoard: 4, Cell: 4}
+
+		err := board.MakeMove(move)
+		if err != nil {
+			t.Fatalf("MakeMove() error = %v", err)
+		}
+
+		// Cell should be marked
+		if board.LocalBoards[4].Cells[4] != PlayerX {
+			t.Errorf("Expected cell to be PlayerX, got %v", board.LocalBoards[4].Cells[4])
+		}
+
+		// Active board should be set to cell index
+		if board.ActiveBoard != 4 {
+			t.Errorf("Expected active board to be 4, got %d", board.ActiveBoard)
+		}
+
+		// Player should switch
+		if board.CurrentPlayer != PlayerO {
+			t.Errorf("Expected current player to be O, got %v", board.CurrentPlayer)
+		}
+	})
+
+	t.Run("detect local board win", func(t *testing.T) {
+		board := NewBoard()
+
+		// X wins top row of board 0
+		board.MakeMove(Move{LocalBoard: 0, Cell: 0})
+		board.MakeMove(Move{LocalBoard: 0, Cell: 3})
+		board.MakeMove(Move{LocalBoard: 3, Cell: 0})
+		board.MakeMove(Move{LocalBoard: 0, Cell: 4})
+		board.MakeMove(Move{LocalBoard: 4, Cell: 0})
+		board.MakeMove(Move{LocalBoard: 0, Cell: 5})
+		board.MakeMove(Move{LocalBoard: 5, Cell: 0})
+		board.MakeMove(Move{LocalBoard: 0, Cell: 2})
+
+		if board.LocalBoards[0].Winner != PlayerO {
+			t.Errorf("Expected board 0 winner to be O, got %v", board.LocalBoards[0].Winner)
+		}
+	})
+
+	t.Run("invalid move returns error", func(t *testing.T) {
+		board := NewBoard()
+		board.ActiveBoard = 2
+
+		err := board.MakeMove(Move{LocalBoard: 5, Cell: 4})
+		if err == nil {
+			t.Error("Expected error for invalid move, got nil")
+		}
+	})
+}
+
+func TestCheckGlobalWin(t *testing.T) {
+	tests := []struct {
+		name    string
+		winners [9]Player
+		want    Player
+	}{
+		{
+			name: "X wins top row",
+			winners: [9]Player{
+				PlayerX, PlayerX, PlayerX,
+				Empty, Empty, Empty,
+				Empty, Empty, Empty,
+			},
+			want: PlayerX,
+		},
+		{
+			name: "O wins diagonal",
+			winners: [9]Player{
+				PlayerO, Empty, Empty,
+				Empty, PlayerO, Empty,
+				Empty, Empty, PlayerO,
+			},
+			want: PlayerO,
+		},
+		{
+			name: "no winner",
+			winners: [9]Player{
+				PlayerX, PlayerO, Empty,
+				Empty, Empty, Empty,
+				Empty, Empty, Empty,
+			},
+			want: Empty,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			board := &Board{
+				GlobalBoard: GlobalBoard{Winners: tt.winners},
+			}
+
+			winner := board.checkGlobalWin()
+			if winner != tt.want {
+				t.Errorf("checkGlobalWin() = %v, want %v", winner, tt.want)
+			}
+		})
+	}
+}
