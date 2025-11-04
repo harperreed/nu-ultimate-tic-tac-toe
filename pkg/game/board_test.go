@@ -29,3 +29,86 @@ func TestNewBoard(t *testing.T) {
 		}
 	}
 }
+
+func TestIsValidMove(t *testing.T) {
+	tests := []struct {
+		name      string
+		setup     func(*Board)
+		move      Move
+		wantValid bool
+	}{
+		{
+			name:      "first move can be anywhere",
+			setup:     func(b *Board) {},
+			move:      Move{LocalBoard: 4, Cell: 4},
+			wantValid: true,
+		},
+		{
+			name: "must play in active board",
+			setup: func(b *Board) {
+				b.ActiveBoard = 2
+			},
+			move:      Move{LocalBoard: 2, Cell: 4},
+			wantValid: true,
+		},
+		{
+			name: "cannot play in wrong board",
+			setup: func(b *Board) {
+				b.ActiveBoard = 2
+			},
+			move:      Move{LocalBoard: 5, Cell: 4},
+			wantValid: false,
+		},
+		{
+			name: "cannot play in occupied cell",
+			setup: func(b *Board) {
+				b.LocalBoards[4].Cells[4] = PlayerX
+			},
+			move:      Move{LocalBoard: 4, Cell: 4},
+			wantValid: false,
+		},
+		{
+			name: "cannot play in won board",
+			setup: func(b *Board) {
+				b.LocalBoards[3].Winner = PlayerX
+			},
+			move:      Move{LocalBoard: 3, Cell: 4},
+			wantValid: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			board := NewBoard()
+			tt.setup(board)
+
+			if got := board.IsValidMove(tt.move); got != tt.wantValid {
+				t.Errorf("IsValidMove() = %v, want %v", got, tt.wantValid)
+			}
+		})
+	}
+}
+
+func TestGetLegalMoves(t *testing.T) {
+	board := NewBoard()
+	moves := board.GetLegalMoves()
+
+	// First move: all 81 cells should be legal
+	if len(moves) != 81 {
+		t.Errorf("Expected 81 legal moves at start, got %d", len(moves))
+	}
+
+	// After setting active board, only 9 cells should be legal
+	board.ActiveBoard = 4
+	moves = board.GetLegalMoves()
+	if len(moves) != 9 {
+		t.Errorf("Expected 9 legal moves in board 4, got %d", len(moves))
+	}
+
+	// After marking cell as taken, should have 8 legal moves
+	board.LocalBoards[4].Cells[4] = PlayerX
+	moves = board.GetLegalMoves()
+	if len(moves) != 8 {
+		t.Errorf("Expected 8 legal moves after one taken, got %d", len(moves))
+	}
+}
