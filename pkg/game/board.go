@@ -2,7 +2,10 @@
 // ABOUTME: Handles board state, move application, and game rules
 package game
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // Board represents the complete game state
 type Board struct {
@@ -232,4 +235,82 @@ func (b *Board) isGlobalDraw() bool {
 		}
 	}
 	return true
+}
+
+// Clone creates a deep copy of the board for AI search
+func (b *Board) Clone() *Board {
+	clone := &Board{
+		CurrentPlayer: b.CurrentPlayer,
+		ActiveBoard:   b.ActiveBoard,
+		GameState:     b.GameState,
+	}
+
+	// Copy local boards
+	for i := 0; i < 9; i++ {
+		clone.LocalBoards[i] = b.LocalBoards[i]
+	}
+
+	// Copy global board
+	clone.GlobalBoard = b.GlobalBoard
+
+	return clone
+}
+
+// String returns ASCII representation of the board
+func (b *Board) String() string {
+	var sb strings.Builder
+
+	sb.WriteString(fmt.Sprintf("Current Player: %s\n", b.CurrentPlayer))
+	sb.WriteString(fmt.Sprintf("Game State: %s\n", b.GameState))
+	if b.ActiveBoard == -1 {
+		sb.WriteString("Active Board: Any\n")
+	} else {
+		sb.WriteString(fmt.Sprintf("Active Board: %d\n", b.ActiveBoard))
+	}
+	sb.WriteString("\n")
+
+	// Draw the board in a 3x3 grid of 3x3 boards
+	for bigRow := 0; bigRow < 3; bigRow++ {
+		// Draw 3 rows of cells for this row of boards
+		for smallRow := 0; smallRow < 3; smallRow++ {
+			// Draw 3 boards horizontally
+			for bigCol := 0; bigCol < 3; bigCol++ {
+				boardIdx := bigRow*3 + bigCol
+
+				// Draw 3 cells of this board
+				for smallCol := 0; smallCol < 3; smallCol++ {
+					cellIdx := smallRow*3 + smallCol
+					cell := b.LocalBoards[boardIdx].Cells[cellIdx]
+					sb.WriteString(cell.String())
+
+					if smallCol < 2 {
+						sb.WriteString("|")
+					}
+				}
+
+				if bigCol < 2 {
+					sb.WriteString(" │ ")
+				}
+			}
+			sb.WriteString("\n")
+
+			// Draw horizontal separator within board
+			if smallRow < 2 {
+				for bigCol := 0; bigCol < 3; bigCol++ {
+					sb.WriteString("─────")
+					if bigCol < 2 {
+						sb.WriteString(" │ ")
+					}
+				}
+				sb.WriteString("\n")
+			}
+		}
+
+		// Draw separator between rows of boards
+		if bigRow < 2 {
+			sb.WriteString("═════════════════════════\n")
+		}
+	}
+
+	return sb.String()
 }

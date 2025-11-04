@@ -299,3 +299,46 @@ func TestCheckGlobalWin(t *testing.T) {
 		})
 	}
 }
+
+func TestClone(t *testing.T) {
+	original := NewBoard()
+	original.MakeMove(Move{LocalBoard: 4, Cell: 4})
+	original.MakeMove(Move{LocalBoard: 4, Cell: 0})
+
+	clone := original.Clone()
+
+	// Clone should have same state
+	if clone.CurrentPlayer != original.CurrentPlayer {
+		t.Errorf("Clone player mismatch")
+	}
+	if clone.ActiveBoard != original.ActiveBoard {
+		t.Errorf("Clone active board mismatch")
+	}
+
+	// Modifying clone should not affect original
+	clone.MakeMove(Move{LocalBoard: 0, Cell: 0})
+
+	if original.LocalBoards[0].Cells[0] != Empty {
+		t.Error("Modifying clone affected original")
+	}
+}
+
+func TestString(t *testing.T) {
+	board := NewBoard()
+	board.MakeMove(Move{LocalBoard: 4, Cell: 4})
+
+	str := board.String()
+
+	if len(str) == 0 {
+		t.Error("String() returned empty string")
+	}
+
+	// Should contain X (the move we made)
+	if !contains(str, "X") {
+		t.Error("String() should contain X")
+	}
+}
+
+func contains(s, substr string) bool {
+	return len(s) >= len(substr) && (s == substr || len(s) > len(substr) && (s[:len(substr)] == substr || contains(s[1:], substr)))
+}
