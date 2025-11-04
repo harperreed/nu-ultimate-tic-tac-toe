@@ -143,7 +143,7 @@ func (m model) View() string {
 		s += "Press 'a' for AI vs AI\n"
 		s += "Press 'q' to quit\n"
 	} else {
-		s += m.board.String()
+		s += renderBoard(m.board, m.cursorBoard, m.cursorCell)
 		s += "\n\nArrows: move cursor | Tab: switch board | Enter: play | q: quit\n"
 	}
 
