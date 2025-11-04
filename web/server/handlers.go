@@ -53,15 +53,17 @@ func (s *Server) handleMakeMove(w http.ResponseWriter, r *http.Request) {
 
 	s.mu.Lock()
 	board, exists := s.games[req.GameID]
-	s.mu.Unlock()
-
 	if !exists {
+		s.mu.Unlock()
 		http.Error(w, "Game not found", http.StatusNotFound)
 		return
 	}
 
 	move := game.Move{LocalBoard: req.LocalBoard, Cell: req.Cell}
-	if err := board.MakeMove(move); err != nil {
+	err := board.MakeMove(move)
+	s.mu.Unlock()
+
+	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
