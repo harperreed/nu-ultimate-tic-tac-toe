@@ -73,8 +73,9 @@ func (e *Engine) FindBestMove(board *game.Board) (game.Move, float64, SearchStat
 func (e *Engine) minimax(board *game.Board, depth int, alpha, beta float64, stats *SearchStats) float64 {
 	stats.NodesSearched++
 
-	if depth > stats.MaxDepthReached {
-		stats.MaxDepthReached = depth
+	actualDepth := e.MaxDepth - depth
+	if actualDepth > stats.MaxDepthReached {
+		stats.MaxDepthReached = actualDepth
 	}
 
 	// Terminal node or max depth

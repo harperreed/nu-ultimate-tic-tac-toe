@@ -47,8 +47,8 @@ func TestFindBestMove(t *testing.T) {
 		engine := NewEngine(2)
 		_, _, stats := engine.FindBestMove(board)
 
-		if stats.MaxDepthReached > 2 {
-			t.Errorf("Expected max depth 2, got %d", stats.MaxDepthReached)
+		if stats.MaxDepthReached > engine.MaxDepth {
+			t.Errorf("Expected max depth <= %d, got %d", engine.MaxDepth, stats.MaxDepthReached)
 		}
 	})
 
