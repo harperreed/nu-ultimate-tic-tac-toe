@@ -1,0 +1,470 @@
+// Ultimate Tic-Tac-Toe Bot - System Architecture
+// This diagram represents the complete system architecture including
+// components, data flow, dependencies, and external interfaces
+
+digraph UltimateTTTBot {
+    // Graph settings for optimal readability
+    graph [
+        rankdir=TB
+        compound=true
+        nodesep=0.8
+        ranksep=1.2
+        fontname="Helvetica"
+        fontsize=14
+        bgcolor="#f8f9fa"
+        label="Ultimate Tic-Tac-Toe Bot\nLayered Architecture with CLI & Web Interfaces"
+        labelloc=t
+        fontsize=20
+    ]
+
+    node [
+        fontname="Helvetica"
+        fontsize=12
+        style=filled
+    ]
+
+    edge [
+        fontname="Helvetica"
+        fontsize=10
+        color="#495057"
+    ]
+
+    // ============================================================================
+    // LAYER 0: External Actors
+    // ============================================================================
+    subgraph cluster_actors {
+        label="External Actors"
+        style=filled
+        color="#e9ecef"
+        fontsize=16
+        fontcolor="#212529"
+
+        human [
+            label="Human Player"
+            shape=box
+            fillcolor="#17a2b8"
+            fontcolor=white
+            style="filled,rounded"
+        ]
+
+        browser [
+            label="Web Browser"
+            shape=box
+            fillcolor="#17a2b8"
+            fontcolor=white
+            style="filled,rounded"
+        ]
+    }
+
+    // ============================================================================
+    // LAYER 1: Presentation Layer (User Interfaces)
+    // ============================================================================
+    subgraph cluster_presentation {
+        label="Presentation Layer"
+        style=filled
+        color="#dee2e6"
+        fontsize=16
+        fontcolor="#212529"
+
+        // CLI Interface
+        subgraph cluster_cli {
+            label="cmd/cli - Terminal Interface"
+            style=filled
+            color="#d0f0c0"
+            fontsize=14
+
+            cli_main [
+                label="main.go\nEntry Point"
+                shape=component
+                fillcolor="#28a745"
+                fontcolor=white
+            ]
+
+            cli_model [
+                label="model.go\nBubbletea Model\n• Game State\n• Cursor Position\n• Mode (Human/AI)"
+                shape=record
+                fillcolor="#40c057"
+                fontcolor=white
+            ]
+
+            cli_view [
+                label="view.go\nRendering\n• Lipgloss Styling\n• Board Display\n• Color Coding"
+                shape=record
+                fillcolor="#40c057"
+                fontcolor=white
+            ]
+        }
+
+        // Web Interface
+        subgraph cluster_web {
+            label="cmd/web + web/server - Web Interface"
+            style=filled
+            color="#ffe0b2"
+            fontsize=14
+
+            web_main [
+                label="cmd/web/main.go\nServer Entry"
+                shape=component
+                fillcolor="#ff922b"
+                fontcolor=white
+            ]
+
+            web_server [
+                label="server.go\nHTTP Server\n• Session Management\n• Game Storage\n• Router"
+                shape=record
+                fillcolor="#ffa94d"
+                fontcolor=white
+            ]
+
+            web_handlers [
+                label="handlers.go\nAPI Endpoints\n• POST /api/new-game\n• POST /api/make-move\n• POST /api/suggest-move\n• GET /api/game/:id"
+                shape=record
+                fillcolor="#ffa94d"
+                fontcolor=white
+            ]
+
+            web_static [
+                label="web/static/\nFrontend\n• index.html\n• style.css\n• app.js"
+                shape=folder
+                fillcolor="#ffc078"
+                fontcolor=black
+            ]
+        }
+    }
+
+    // ============================================================================
+    // LAYER 2: Business Logic (AI Engine)
+    // ============================================================================
+    subgraph cluster_ai {
+        label="pkg/ai - AI Engine (Business Logic)"
+        style=filled
+        color="#e7f5ff"
+        fontsize=16
+        fontcolor="#212529"
+
+        ai_engine [
+            label="engine.go\nMinimax Search\n• Alpha-Beta Pruning\n• Tree Search\n• Move Selection\n• MaxDepth: 6-8"
+            shape=record
+            fillcolor="#339af0"
+            fontcolor=white
+        ]
+
+        ai_evaluator [
+            label="evaluator.go\nPosition Evaluation\n• Global Board Score\n• Local Board Control\n• Center Advantage\n• Heuristics"
+            shape=record
+            fillcolor="#4dabf7"
+            fontcolor=white
+        ]
+
+        ai_stats [
+            label="SearchStats\n• NodesSearched\n• BranchesPruned\n• MaxDepthReached\n• ThinkingTime"
+            shape=oval
+            fillcolor="#74c0fc"
+            fontcolor=black
+        ]
+    }
+
+    // ============================================================================
+    // LAYER 3: Core Domain (Game Engine)
+    // ============================================================================
+    subgraph cluster_game {
+        label="pkg/game - Game Engine (Core Domain)"
+        style=filled
+        color="#f3f0ff"
+        fontsize=16
+        fontcolor="#212529"
+
+        game_board [
+            label="board.go\nBoard Management\n• MakeMove()\n• IsValidMove()\n• GetLegalMoves()\n• Clone()\n• Win Detection"
+            shape=record
+            fillcolor="#7950f2"
+            fontcolor=white
+        ]
+
+        game_types [
+            label="types.go\nCore Types\n• Player (X/O/Empty)\n• GameState\n• LocalBoard[9]\n• GlobalBoard\n• Move"
+            shape=record
+            fillcolor="#9775fa"
+            fontcolor=white
+        ]
+    }
+
+    // ============================================================================
+    // LAYER 4: Data Structures
+    // ============================================================================
+    subgraph cluster_data {
+        label="Core Data Structures"
+        style=filled
+        color="#fff5f5"
+        fontsize=16
+        fontcolor="#212529"
+
+        struct_board [
+            label="Board\n• LocalBoards: [9]LocalBoard\n• GlobalBoard: GlobalBoard\n• CurrentPlayer: Player\n• ActiveBoard: int (-1 = any)\n• GameState: GameState"
+            shape=record
+            fillcolor="#ff6b6b"
+            fontcolor=white
+        ]
+
+        struct_move [
+            label="Move\n• LocalBoard: int (0-8)\n• Cell: int (0-8)"
+            shape=record
+            fillcolor="#fa5252"
+            fontcolor=white
+        ]
+
+        struct_localboard [
+            label="LocalBoard\n• Cells: [9]Player\n• Winner: Player\n• IsFull: bool"
+            shape=record
+            fillcolor="#ff8787"
+            fontcolor=white
+        ]
+
+        struct_player [
+            label="Player\n• Empty = 0\n• PlayerX = 1\n• PlayerO = 2"
+            shape=record
+            fillcolor="#ffa8a8"
+            fontcolor=white
+        ]
+    }
+
+    // ============================================================================
+    // LAYER 5: External Dependencies
+    // ============================================================================
+    subgraph cluster_deps {
+        label="External Dependencies"
+        style=filled
+        color="#fff9db"
+        fontsize=16
+        fontcolor="#212529"
+
+        dep_bubbletea [
+            label="charmbracelet/\nbubbletea\nTUI Framework"
+            shape=box3d
+            fillcolor="#ffd43b"
+            fontcolor=black
+        ]
+
+        dep_lipgloss [
+            label="charmbracelet/\nlipgloss\nTerminal Styling"
+            shape=box3d
+            fillcolor="#ffd43b"
+            fontcolor=black
+        ]
+
+        dep_http [
+            label="net/http\nHTTP Server"
+            shape=box3d
+            fillcolor="#fab005"
+            fontcolor=black
+        ]
+
+        dep_websocket [
+            label="gorilla/\nwebsocket\nReal-time Updates"
+            shape=box3d
+            fillcolor="#fab005"
+            fontcolor=black
+        ]
+    }
+
+    // ============================================================================
+    // User Interaction Flows
+    // ============================================================================
+
+    // CLI Flow
+    human -> cli_main [label="Launch CLI" color="#28a745" penwidth=2]
+    cli_main -> cli_model [label="Initialize" color="#28a745"]
+    cli_model -> cli_view [label="Render" color="#28a745"]
+    cli_view -> human [label="Display Board" color="#28a745" style=dashed]
+
+    // Web Flow
+    browser -> web_static [label="HTTP GET /" color="#ff922b" penwidth=2]
+    browser -> web_handlers [label="API Requests" color="#ff922b" penwidth=2]
+    web_main -> web_server [label="Start Server" color="#ff922b"]
+    web_server -> web_handlers [label="Route Requests" color="#ff922b"]
+    web_static -> browser [label="HTML/CSS/JS" color="#ff922b" style=dashed]
+
+    // ============================================================================
+    // Component Dependencies (Architectural Layers)
+    // ============================================================================
+
+    // CLI depends on AI and Game
+    cli_model -> ai_engine [label="FindBestMove()" color="#339af0" penwidth=2]
+    cli_model -> game_board [label="MakeMove()\nIsValidMove()" color="#7950f2" penwidth=2]
+
+    // Web depends on AI and Game
+    web_handlers -> ai_engine [label="AI Move Request" color="#339af0" penwidth=2]
+    web_handlers -> game_board [label="Game Operations" color="#7950f2" penwidth=2]
+
+    // AI depends on Game (but NOT vice versa)
+    ai_engine -> game_board [label="Clone()\nGetLegalMoves()\nMakeMove()" color="#7950f2" penwidth=2 style=bold]
+    ai_engine -> ai_evaluator [label="Evaluate()" color="#4dabf7"]
+    ai_evaluator -> game_board [label="Read Board State" color="#7950f2"]
+    ai_engine -> ai_stats [label="Track Statistics" color="#74c0fc" style=dashed]
+
+    // Game depends on Types
+    game_board -> game_types [label="Uses Types" color="#9775fa"]
+
+    // ============================================================================
+    // Data Structure Relationships
+    // ============================================================================
+
+    game_types -> struct_board [label="Defines" color="#ff6b6b" style=dashed]
+    game_types -> struct_move [label="Defines" color="#fa5252" style=dashed]
+    game_types -> struct_localboard [label="Defines" color="#ff8787" style=dashed]
+    game_types -> struct_player [label="Defines" color="#ffa8a8" style=dashed]
+
+    struct_board -> struct_localboard [label="Contains[9]" color="#ff8787" style=dotted]
+    struct_board -> struct_player [label="CurrentPlayer" color="#ffa8a8" style=dotted]
+    struct_localboard -> struct_player [label="Cells[9]" color="#ffa8a8" style=dotted]
+
+    // ============================================================================
+    // External Dependency Usage
+    // ============================================================================
+
+    cli_main -> dep_bubbletea [label="Uses" color="#ffd43b" style=dashed]
+    cli_view -> dep_lipgloss [label="Uses" color="#ffd43b" style=dashed]
+    web_server -> dep_http [label="Uses" color="#fab005" style=dashed]
+    web_server -> dep_websocket [label="Uses (planned)" color="#fab005" style=dashed]
+
+    // ============================================================================
+    // Algorithm Flow (Minimax Search)
+    // ============================================================================
+
+    subgraph cluster_algorithm {
+        label="AI Search Algorithm Flow"
+        style=filled
+        color="#f1f3f5"
+        fontsize=14
+        fontcolor="#212529"
+
+        algo_start [
+            label="1. FindBestMove()\nReceives Board"
+            shape=ellipse
+            fillcolor="#495057"
+            fontcolor=white
+        ]
+
+        algo_legal [
+            label="2. GetLegalMoves()\nGenerate Candidates"
+            shape=ellipse
+            fillcolor="#495057"
+            fontcolor=white
+        ]
+
+        algo_search [
+            label="3. Minimax Search\nRecursive Tree Walk\nAlpha-Beta Pruning"
+            shape=ellipse
+            fillcolor="#495057"
+            fontcolor=white
+        ]
+
+        algo_eval [
+            label="4. Evaluate()\nScore Leaf Nodes"
+            shape=ellipse
+            fillcolor="#495057"
+            fontcolor=white
+        ]
+
+        algo_select [
+            label="5. Select Best\nReturn Move + Score"
+            shape=ellipse
+            fillcolor="#495057"
+            fontcolor=white
+        ]
+
+        algo_start -> algo_legal [label="→" penwidth=3]
+        algo_legal -> algo_search [label="→" penwidth=3]
+        algo_search -> algo_eval [label="→" penwidth=3]
+        algo_eval -> algo_select [label="→" penwidth=3]
+    }
+
+    // ============================================================================
+    // Game Flow (Turn-based)
+    // ============================================================================
+
+    subgraph cluster_gameflow {
+        label="Game Turn Flow"
+        style=filled
+        color="#e9ecef"
+        fontsize=14
+        fontcolor="#212529"
+
+        flow_human [
+            label="Human Move\nSelect Board + Cell"
+            shape=box
+            fillcolor="#20c997"
+            fontcolor=white
+            style="filled,rounded"
+        ]
+
+        flow_validate [
+            label="Validate Move\nIsValidMove()"
+            shape=diamond
+            fillcolor="#12b886"
+            fontcolor=white
+        ]
+
+        flow_apply [
+            label="Apply Move\nMakeMove()"
+            shape=box
+            fillcolor="#099268"
+            fontcolor=white
+            style="filled,rounded"
+        ]
+
+        flow_check [
+            label="Check Win\nGameState?"
+            shape=diamond
+            fillcolor="#087f5b"
+            fontcolor=white
+        ]
+
+        flow_ai [
+            label="AI Turn\nFindBestMove()"
+            shape=box
+            fillcolor="#0ca678"
+            fontcolor=white
+            style="filled,rounded"
+        ]
+
+        flow_human -> flow_validate [label="Submit" penwidth=2]
+        flow_validate -> flow_apply [label="Valid" penwidth=2]
+        flow_validate -> flow_human [label="Invalid" style=dashed]
+        flow_apply -> flow_check [label="Update State" penwidth=2]
+        flow_check -> flow_ai [label="In Progress" penwidth=2]
+        flow_check -> flow_human [label="Game Over" style=bold color="#c92a2a"]
+        flow_ai -> flow_apply [label="AI Move" penwidth=2]
+    }
+
+    // ============================================================================
+    // Key Design Principles (Annotations)
+    // ============================================================================
+
+    principle1 [
+        label="Design Principle #1:\nGame Engine is AI-Agnostic\npkg/game has NO dependency on pkg/ai"
+        shape=note
+        fillcolor="#ffe066"
+        fontcolor=black
+        style="filled"
+    ]
+
+    principle2 [
+        label="Design Principle #2:\nLayered Architecture\nPresentation → AI → Game → Types"
+        shape=note
+        fillcolor="#ffe066"
+        fontcolor=black
+        style="filled"
+    ]
+
+    principle3 [
+        label="Design Principle #3:\nBoth Interfaces Share Core\nCLI and Web use same game & AI"
+        shape=note
+        fillcolor="#ffe066"
+        fontcolor=black
+        style="filled"
+    ]
+
+    // Position principles
+    {rank=same; principle1; principle2; principle3}
+}
