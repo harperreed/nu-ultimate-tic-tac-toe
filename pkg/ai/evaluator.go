@@ -21,19 +21,15 @@ func NewSimpleEvaluator() *SimpleEvaluator {
 	return &SimpleEvaluator{}
 }
 
-// Evaluate returns a score from the current player's perspective
+// Evaluate returns a score from X's perspective (for use with negamax)
+// Terminal states: XWon = +Inf, OWon = -Inf, Draw = 0
+// The minimax/negamax search handles perspective flipping
 func (e *SimpleEvaluator) Evaluate(board *game.Board) float64 {
-	// Terminal states
+	// Terminal states - always from X's perspective
 	switch board.GameState {
 	case game.XWon:
-		if board.CurrentPlayer == game.PlayerX {
-			return math.Inf(1)
-		}
-		return math.Inf(-1)
+		return math.Inf(1)
 	case game.OWon:
-		if board.CurrentPlayer == game.PlayerO {
-			return math.Inf(1)
-		}
 		return math.Inf(-1)
 	case game.Draw:
 		return 0
