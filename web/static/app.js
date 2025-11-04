@@ -1,19 +1,38 @@
+// ABOUTME: Client-side JavaScript for Ultimate Tic-Tac-Toe game interaction
+// ABOUTME: Handles game state, API calls, board rendering, and user input processing
 let gameId = null;
 let currentBoard = null;
+let isProcessing = false;
 
 document.getElementById('new-game').addEventListener('click', startNewGame);
 document.getElementById('ai-move').addEventListener('click', makeAIMove);
 
 async function startNewGame() {
-    const response = await fetch('/api/new-game', { method: 'POST' });
-    const data = await response.json();
+    if (isProcessing) return;
 
-    gameId = data.gameId;
-    currentBoard = data.board;
+    isProcessing = true;
+    document.getElementById('status').textContent = 'Starting new game...';
 
-    renderBoard();
-    updateInfo();
-    document.getElementById('status').textContent = 'Your turn! (X)';
+    try {
+        const response = await fetch('/api/new-game', { method: 'POST' });
+
+        if (!response.ok) {
+            throw new Error(`Failed to start game: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        gameId = data.gameId;
+        currentBoard = data.board;
+
+        renderBoard();
+        updateInfo();
+        document.getElementById('status').textContent = 'Your turn! (X)';
+    } catch (error) {
+        console.error('Error starting new game:', error);
+        document.getElementById('status').textContent = `Error: ${error.message}`;
+    } finally {
+        isProcessing = false;
+    }
 }
 
 function renderBoard() {
@@ -65,66 +84,100 @@ function renderBoard() {
 }
 
 async function handleCellClick(event) {
+    if (isProcessing) return;
+
+    isProcessing = true;
     const boardIndex = parseInt(event.target.dataset.boardIndex);
     const cellIndex = parseInt(event.target.dataset.cellIndex);
 
     document.getElementById('status').textContent = 'Processing...';
 
-    const response = await fetch('/api/make-move', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            gameId: gameId,
-            localBoard: boardIndex,
-            cell: cellIndex
-        })
-    });
+    try {
+        const response = await fetch('/api/make-move', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                gameId: gameId,
+                localBoard: boardIndex,
+                cell: cellIndex
+            })
+        });
 
-    const data = await response.json();
-    currentBoard = data.board;
+        if (!response.ok) {
+            throw new Error(`Failed to make move: ${response.statusText}`);
+        }
 
-    renderBoard();
-    updateInfo();
+        const data = await response.json();
+        currentBoard = data.board;
 
-    if (currentBoard.GameState !== 0) {
-        document.getElementById('status').textContent = getGameStateText();
-        return;
+        renderBoard();
+        updateInfo();
+
+        if (currentBoard.GameState !== 0) {
+            document.getElementById('status').textContent = getGameStateText();
+            return;
+        }
+
+        document.getElementById('status').textContent = 'AI thinking...';
+        await makeAIMove();
+    } catch (error) {
+        console.error('Error making move:', error);
+        document.getElementById('status').textContent = `Error: ${error.message}`;
+    } finally {
+        isProcessing = false;
     }
-
-    document.getElementById('status').textContent = 'AI thinking...';
-    await makeAIMove();
 }
 
 async function makeAIMove() {
-    const response = await fetch('/api/suggest-move', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ gameId: gameId })
-    });
+    if (isProcessing) return;
 
-    const data = await response.json();
-    const move = data.move;
+    isProcessing = true;
+    document.getElementById('status').textContent = 'AI thinking...';
 
-    const moveResponse = await fetch('/api/make-move', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            gameId: gameId,
-            localBoard: move.LocalBoard,
-            cell: move.Cell
-        })
-    });
+    try {
+        const response = await fetch('/api/suggest-move', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ gameId: gameId })
+        });
 
-    const moveData = await moveResponse.json();
-    currentBoard = moveData.board;
+        if (!response.ok) {
+            throw new Error(`Failed to get AI move: ${response.statusText}`);
+        }
 
-    renderBoard();
-    updateInfo();
+        const data = await response.json();
+        const move = data.move;
 
-    if (currentBoard.GameState !== 0) {
-        document.getElementById('status').textContent = getGameStateText();
-    } else {
-        document.getElementById('status').textContent = 'Your turn! (X)';
+        const moveResponse = await fetch('/api/make-move', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                gameId: gameId,
+                localBoard: move.LocalBoard,
+                cell: move.Cell
+            })
+        });
+
+        if (!moveResponse.ok) {
+            throw new Error(`Failed to execute AI move: ${moveResponse.statusText}`);
+        }
+
+        const moveData = await moveResponse.json();
+        currentBoard = moveData.board;
+
+        renderBoard();
+        updateInfo();
+
+        if (currentBoard.GameState !== 0) {
+            document.getElementById('status').textContent = getGameStateText();
+        } else {
+            document.getElementById('status').textContent = 'Your turn! (X)';
+        }
+    } catch (error) {
+        console.error('Error making AI move:', error);
+        document.getElementById('status').textContent = `Error: ${error.message}`;
+    } finally {
+        isProcessing = false;
     }
 }
 
