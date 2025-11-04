@@ -88,3 +88,50 @@ func (b *Board) GetLegalMoves() []Move {
 
 	return moves
 }
+
+// checkLocalWin checks if a local board has been won
+func checkLocalWin(board *LocalBoard) Player {
+	// Check rows
+	for row := 0; row < 3; row++ {
+		if board.Cells[row*3] != Empty &&
+			board.Cells[row*3] == board.Cells[row*3+1] &&
+			board.Cells[row*3] == board.Cells[row*3+2] {
+			return board.Cells[row*3]
+		}
+	}
+
+	// Check columns
+	for col := 0; col < 3; col++ {
+		if board.Cells[col] != Empty &&
+			board.Cells[col] == board.Cells[col+3] &&
+			board.Cells[col] == board.Cells[col+6] {
+			return board.Cells[col]
+		}
+	}
+
+	// Check diagonal (top-left to bottom-right)
+	if board.Cells[0] != Empty &&
+		board.Cells[0] == board.Cells[4] &&
+		board.Cells[0] == board.Cells[8] {
+		return board.Cells[0]
+	}
+
+	// Check diagonal (top-right to bottom-left)
+	if board.Cells[2] != Empty &&
+		board.Cells[2] == board.Cells[4] &&
+		board.Cells[2] == board.Cells[6] {
+		return board.Cells[2]
+	}
+
+	return Empty
+}
+
+// isLocalBoardFull checks if a local board has no empty cells
+func isLocalBoardFull(board *LocalBoard) bool {
+	for _, cell := range board.Cells {
+		if cell == Empty {
+			return false
+		}
+	}
+	return true
+}

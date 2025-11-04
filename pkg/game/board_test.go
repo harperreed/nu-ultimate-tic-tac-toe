@@ -112,3 +112,86 @@ func TestGetLegalMoves(t *testing.T) {
 		t.Errorf("Expected 8 legal moves after one taken, got %d", len(moves))
 	}
 }
+
+func TestCheckLocalWin(t *testing.T) {
+	tests := []struct {
+		name   string
+		cells  [9]Player
+		winner Player
+	}{
+		{
+			name: "top row win",
+			cells: [9]Player{
+				PlayerX, PlayerX, PlayerX,
+				Empty, Empty, Empty,
+				Empty, Empty, Empty,
+			},
+			winner: PlayerX,
+		},
+		{
+			name: "middle row win",
+			cells: [9]Player{
+				Empty, Empty, Empty,
+				PlayerO, PlayerO, PlayerO,
+				Empty, Empty, Empty,
+			},
+			winner: PlayerO,
+		},
+		{
+			name: "right column win",
+			cells: [9]Player{
+				Empty, Empty, PlayerX,
+				Empty, Empty, PlayerX,
+				Empty, Empty, PlayerX,
+			},
+			winner: PlayerX,
+		},
+		{
+			name: "diagonal win (top-left to bottom-right)",
+			cells: [9]Player{
+				PlayerO, Empty, Empty,
+				Empty, PlayerO, Empty,
+				Empty, Empty, PlayerO,
+			},
+			winner: PlayerO,
+		},
+		{
+			name: "diagonal win (top-right to bottom-left)",
+			cells: [9]Player{
+				Empty, Empty, PlayerX,
+				Empty, PlayerX, Empty,
+				PlayerX, Empty, Empty,
+			},
+			winner: PlayerX,
+		},
+		{
+			name: "no winner yet",
+			cells: [9]Player{
+				PlayerX, PlayerO, Empty,
+				Empty, PlayerX, Empty,
+				Empty, Empty, Empty,
+			},
+			winner: Empty,
+		},
+		{
+			name: "draw (full board, no winner)",
+			cells: [9]Player{
+				PlayerX, PlayerO, PlayerX,
+				PlayerX, PlayerO, PlayerO,
+				PlayerO, PlayerX, PlayerX,
+			},
+			winner: Empty,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			board := &LocalBoard{Cells: tt.cells}
+			winner := checkLocalWin(board)
+
+			if winner != tt.winner {
+				t.Errorf("checkLocalWin() = %v, want %v", winner, tt.winner)
+			}
+		})
+	}
+}
